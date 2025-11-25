@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Student Result Management — Pro</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* ---------- Variables ---------- */
+    :root{
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #17223b;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --danger: #ef4444;
+      --success: #059669;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 8px 24px rgba(19,36,71,0.08);
+      --radius: 12px;
+    }
+    [data-theme="dark"]{
+      --bg: #0b1220;
+      --card: #071024;
+      --text: #e6eef8;
+      --muted: #9aa8c0;
+      --accent: #3b82f6;
+      --danger: #f87171;
+      --success: #34d399;
+      --glass: rgba(255,255,255,0.04);
+      --shadow: 0 8px 30px rgba(2,6,23,0.6);
+    }
+
+    /* ---------- Base layout ---------- */
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, "Segoe UI", Roboto, Arial;
+      background: radial-gradient(circle at 10% 10%, rgba(37,99,235,0.05), transparent 5%),
+                  var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:32px;
+      transition:background .25s ease, color .25s ease;
+    }
+    .wrap{
+      max-width:980px;
+      margin:0 auto;
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:18px;
+    }
+    h1{margin:0;font-size:20px;letter-spacing:0.2px}
+    .sub{color:var(--muted);font-size:13px}
+
+    /* ---------- Top controls ---------- */
+    .controls{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .btn{
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow:var(--shadow);
+      transition:transform .12s ease;
+    }
+    .btn.secondary{
+      background:transparent;
+      color:var(--text);
+      border:1px solid rgba(0,0,0,0.06);
+    }
+    .btn:active{transform:translateY(1px)}
+    .toggle{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      background:var(--card);
+      padding:6px;
+      border-radius:999px;
+      box-shadow:var(--shadow);
+    }
+    .search{
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(0,0,0,0.06);
+      width:280px;
+      background:var(--card);
+      color:var(--text);
+    }
+
+    /* ---------- Grid ---------- */
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 420px;
+      gap:18px;
+      align-items:start;
+    }
+
+    /* ---------- Card & Form ---------- */
+    .card{
+      background:linear-gradient(180deg,var(--card),var(--glass));
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:var(--shadow);
+    }
+    .form-row{
+      display:flex;
+      gap:8px;
+      margin-bottom:10px;
+    }
+    .form-row input[type="text"],
+    .form-row input[type="number"],
+    .form-row input[type="search"]{
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(0,0,0,0.06);
+      background:transparent;
+      color:var(--text);
+      width:100%;
+    }
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+
+    label.small{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+
+    /* ---------- Table ---------- */
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:10px;
+    }
+    thead th{
+      text-align:left;
+      font-size:13px;
+      color:var(--muted);
+      padding:10px 12px;
+    }
+    tbody td{
+      padding:10px 12px;
+      vertical-align:middle;
+      border-top:1px solid rgba(0,0,0,0.04);
+    }
+    .row-actions button{margin-right:6px}
+
+    .chip{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-weight:700;
+      font-size:13px;
+    }
+    .pass{background:rgba(5,150,105,0.12); color:var(--success); border:1px solid rgba(5,150,105,0.14)}
+    .fail{background:rgba(239,68,68,0.08); color:var(--danger); border:1px solid rgba(239,68,68,0.12)}
+
+    /* ---------- Modal ---------- */
+    .modal-backdrop{
+      position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+      background:linear-gradient(0deg, rgba(2,6,23,0.5), rgba(2,6,23,0.5));z-index:60;
+      padding:20px;
+    }
+    .modal{
+      width:760px;
+      max-width:100%;
+      background:var(--card);
+      border-radius:12px;
+      padding:18px;
+      box-shadow:var(--shadow);
+      transform:translateY(20px);
+      opacity:0;
+      transition:transform .18s ease, opacity .18s ease;
+    }
+    .modal.show{transform:none;opacity:1}
+
+    .flex{display:flex;gap:10px;align-items:center}
+    .space{flex:1}
+
+    /* ---------- Footer small ---------- */
+    .muted-small{color:var(--muted);font-size:13px;margin-top:10px;text-align:center}
+
+    /* ---------- Responsive ---------- */
+    @media (max-width:980px){
+      .grid{grid-template-columns:1fr; }
+      .controls{flex-direction:column;align-items:stretch}
+      .search{width:100%}
+    }
+
+    /* ---------- small animations ---------- */
+    input,button{transition:box-shadow .12s ease, transform .08s ease}
+    .btn:hover{transform:translateY(-2px)}
+  </style>
+</head>
+<body data-theme="light">
+  <div class="wrap">
+
+    <header>
+      <div>
+        <h1>Student Result Management System</h1>
+        <div class="sub">Add, edit, view marksheets, search, sort & export — simple and presentable</div>
+      </div>
+
+      <div class="controls">
+        <input id="searchInput" class="search" type="search" placeholder="Search by name or roll..." />
+        <div class="toggle" title="Toggle Theme">
+          <button id="themeBtn" class="btn secondary">🌙 Dark</button>
+        </div>
+        <button id="exportAllBtn" class="btn">Export All (Print)</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left: Students Table -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>Student Records</strong>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn secondary" id="sortNameBtn">Sort: Name ⇅</button>
+            <button class="btn secondary" id="sortRollBtn">Sort: Roll ⇅</button>
+            <button class="btn secondary" id="sortPercBtn">Sort: % ⇅</button>
+          </div>
+        </div>
+
+        <table aria-label="students">
+          <thead>
+            <tr>
+              <th>Roll</th>
+              <th>Name</th>
+              <th>Total</th>
+              <th>Percentage</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+
+        <div class="muted-small">Tip: Click "View" to open detailed marksheet and print as PDF.</div>
+      </section>
+
+      <!-- Right: Add / Edit Form -->
+      <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong id="formTitle">Add Student</strong>
+          <div style="font-size:12px;color:var(--muted)">Fixed subjects: English, Maths, Science, Social, Kannada</div>
+        </div>
+
+        <div>
+          <div class="form-row">
+            <input id="roll" type="text" placeholder="Roll Number" />
+            <input id="name" type="text" placeholder="Student Name" />
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="small">English</label>
+              <input id="m1" type="number" min="0" max="100" placeholder="Marks (0-100)" />
+            </div>
+            <div>
+              <label class="small">Maths</label>
+              <input id="m2" type="number" min="0" max="100" placeholder="Marks (0-100)" />
+            </div>
+            <div>
+              <label class="small">Science</label>
+              <input id="m3" type="number" min="0" max="100" placeholder="Marks (0-100)" />
+            </div>
+            <div>
+              <label class="small">Social</label>
+              <input id="m4" type="number" min="0" max="100" placeholder="Marks (0-100)" />
+            </div>
+            <div>
+              <label class="small">Kannada</label>
+              <input id="m5" type="number" min="0" max="100" placeholder="Marks (0-100)" />
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="addBtn" class="btn">Add Student</button>
+            <button id="cancelEditBtn" class="btn secondary" style="display:none">Cancel</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Modal for Marksheet / View / Print -->
+    <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
+      <div class="modal" id="modal">
+        <div class="flex">
+          <div>
+            <strong id="msTitle">Marksheet</strong><br>
+            <small class="sub" id="msSub">Student details</small>
+          </div>
+          <div class="space"></div>
+          <div style="display:flex;gap:8px">
+            <button id="printBtn" class="btn">Print / Save PDF</button>
+            <button id="closeModal" class="btn secondary">Close</button>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(0,0,0,0.06)">
+
+        <div id="markContent">
+          <!-- Marksheet content injected by JS -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ---------- Data model & persistence ---------- */
+    const STORAGE_KEY = 'students_pro_v1';
+    let students = [];
+    let editingId = null; // null when adding
+    let sortState = { field:null, dir:1 }; // dir 1 asc, -1 desc
+
+    // DOM
+    const tableBody = document.getElementById('tableBody');
+    const rollEl = document.getElementById('roll');
+    const nameEl = document.getElementById('name');
+    const m1 = document.getElementById('m1');
+    const m2 = document.getElementById('m2');
+    const m3 = document.getElementById('m3');
+    const m4 = document.getElementById('m4');
+    const m5 = document.getElementById('m5');
+    const addBtn = document.getElementById('addBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const formTitle = document.getElementById('formTitle');
+    const searchInput = document.getElementById('searchInput');
+
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modal = document.getElementById('modal');
+    const markContent = document.getElementById('markContent');
+    const printBtn = document.getElementById('printBtn');
+    const closeModal = document.getElementById('closeModal');
+
+    const themeBtn = document.getElementById('themeBtn');
+    const exportAllBtn = document.getElementById('exportAllBtn');
+
+    // Init
+    loadData();
+    renderTable();
+
+    // ---------- Helpers ----------
+    function uid(){ return 's_' + Date.now() + '_' + Math.floor(Math.random()*9000) }
+
+    function saveData(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+    }
+
+    function loadData(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{ students = JSON.parse(raw) } catch(e){ students = [] }
+      } else { students = [] }
+    }
+
+    function clearForm(){
+      rollEl.value = ''; nameEl.value = '';
+      m1.value = m2.value = m3.value = m4.value = m5.value = '';
+      editingId = null; formTitle.textContent = 'Add Student';
+      addBtn.textContent = 'Add Student'; cancelEditBtn.style.display='none';
+    }
+
+    function validateInputs(){
+      if(!rollEl.value.trim() || !nameEl.value.trim()){
+        alert('Please enter Roll number and Name');
+        return false;
+      }
+      const marks = [m1,m2,m3,m4,m5].map(x=>Number(x.value));
+      for(let i=0;i<marks.length;i++){
+        if(isNaN(marks[i]) || marks[i] < 0 || marks[i] > 100){
+          alert('Please enter valid marks between 0 and 100 for all subjects.');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function computeStatus(marks){
+      // Pass if every subject >=35
+      const pass = marks.every(x => x >= 35);
+      return pass ? 'Pass' : 'Fail';
+    }
+
+    function computeTotal(marks){
+      return marks.reduce((a,b)=>a+b,0);
+    }
+
+    // ---------- CRUD ----------
+    addBtn.addEventListener('click', () => {
+      if(!validateInputs()) return;
+      const roll = rollEl.value.trim();
+      const name = nameEl.value.trim();
+      const marks = [Number(m1.value),Number(m2.value),Number(m3.value),Number(m4.value),Number(m5.value)];
+      const total = computeTotal(marks);
+      const percentage = ((total / 500) * 100).toFixed(2);
+      const status = computeStatus(marks);
+      if(editingId){
+        // update
+        const idx = students.findIndex(s=>s.id===editingId);
+        if(idx >=0){
+          students[idx] = { ...students[idx], roll, name, marks, total, percentage, status, updated:Date.now() };
+        }
+        saveData();
+        renderTable();
+        clearForm();
+      } else {
+        // add new
+        const newStudent = { id:uid(), roll, name, marks, total, percentage, status, created:Date.now() };
+        students.push(newStudent);
+        saveData();
+        renderTable();
+        clearForm();
+      }
+    });
+
+    function renderTable(){
+      const filter = (searchInput.value || '').trim().toLowerCase();
+      let list = students.slice();
+
+      // Search filter
+      if(filter){
+        list = list.filter(s => s.name.toLowerCase().includes(filter) || s.roll.toLowerCase().includes(filter));
+      }
+
+      // Sorting
+      if(sortState.field){
+        list.sort((a,b)=>{
+          let va = a[sortState.field], vb = b[sortState.field];
+          // for percentage and total ensure numeric compare
+          if(sortState.field === 'percentage' || sortState.field === 'total'){
+            va = Number(va); vb = Number(vb);
+          } else {
+            va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+          }
+          if(va < vb) return -1 * sortState.dir;
+          if(va > vb) return 1 * sortState.dir;
+          return 0;
+        });
+      }
+
+      // Build rows
+      tableBody.innerHTML = '';
+      if(list.length === 0){
+        tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">No records found</td></tr>`;
+        return;
+      }
+
+      list.forEach((s, idx) => {
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>${escapeHtml(s.roll)}</td>
+          <td>${escapeHtml(s.name)}</td>
+          <td>${s.total}</td>
+          <td>${s.percentage}%</td>
+          <td><span class="chip ${s.status==='Pass'?'pass':'fail'}">${s.status}</span></td>
+          <td class="row-actions">
+            <button class="btn secondary" data-action="view" data-id="${s.id}">View</button>
+            <button class="btn" data-action="edit" data-id="${s.id}">Edit</button>
+            <button class="btn secondary" data-action="delete" data-id="${s.id}">Delete</button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // ---------- Event delegation for actions ----------
+    tableBody.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if(action === 'delete'){
+        if(confirm('Delete this student?')) {
+          students = students.filter(s => s.id !== id);
+          saveData(); renderTable();
+        }
+      } else if(action === 'edit'){
+        const s = students.find(x=>x.id===id);
+        if(!s) return;
+        editingId = s.id;
+        formTitle.textContent = 'Edit Student';
+        addBtn.textContent = 'Update Student';
+        cancelEditBtn.style.display='inline-block';
+        rollEl.value = s.roll; nameEl.value = s.name;
+        [m1,m2,m3,m4,m5].forEach((el,i)=>el.value = s.marks[i]);
+        window.scrollTo({top:0, behavior:'smooth'});
+      } else if(action === 'view'){
+        const s = students.find(x=>x.id===id);
+        if(!s) return;
+        openMarksheetModal(s);
+      }
+    });
+
+    cancelEditBtn.addEventListener('click', clearForm);
+
+    // ---------- Modal / Marksheet ----------
+    function openMarksheetModal(student){
+      modalBackdrop.style.display='flex';
+      modalBackdrop.setAttribute('aria-hidden','false');
+      setTimeout(()=> modal.classList.add('show'), 10);
+
+      // render content
+      const [eng,math,science,social,kannada] = student.marks;
+      markContent.innerHTML = `
+        <div style="display:flex;gap:14px;align-items:center">
+          <div>
+            <h2 style="margin:0">${escapeHtml(student.name)}</h2>
+            <div class="sub">Roll: ${escapeHtml(student.roll)}</div>
+          </div>
+          <div class="space"></div>
+          <div style="text-align:right">
+            <div style="font-weight:700">${student.percentage}%</div>
+            <div class="${student.status==='Pass'?'pass':'fail'}" style="display:inline-block;padding:6px 10px;border-radius:8px;margin-top:6px">${student.status}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <table style="width:100%;border-collapse:collapse">
+            <thead>
+              <tr style="background:var(--glass)"><th style="text-align:left;padding:8px">Subject</th><th style="text-align:right;padding:8px">Marks (out of 100)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="padding:8px">English</td><td style="padding:8px;text-align:right">${eng}</td></tr>
+              <tr><td style="padding:8px">Maths</td><td style="padding:8px;text-align:right">${math}</td></tr>
+              <tr><td style="padding:8px">Science</td><td style="padding:8px;text-align:right">${science}</td></tr>
+              <tr><td style="padding:8px">Social</td><td style="padding:8px;text-align:right">${social}</td></tr>
+              <tr><td style="padding:8px">Kannada</td><td style="padding:8px;text-align:right">${kannada}</td></tr>
+              <tr style="font-weight:700;border-top:1px solid rgba(0,0,0,0.06)"><td style="padding:8px">Total</td><td style="padding:8px;text-align:right">${student.total}</td></tr>
+              <tr><td style="padding:8px">Percentage</td><td style="padding:8px;text-align:right">${student.percentage}%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;color:var(--muted);font-size:13px">Generated on: ${new Date().toLocaleString()}</div>
+      `;
+
+      // set print behaviour
+      printBtn.onclick = () => {
+        // open a new window with only markContent and print
+        const w = window.open('', '_blank', 'width=800,height=600');
+        const styles = document.querySelector('style').innerText;
+        w.document.write(`<html><head><title>Marksheet - ${escapeHtml(student.name)}</title><style>${styles} body{padding:20px;} .btn{display:none}</style></head><body>${markContent.innerHTML}</body></html>`);
+        w.document.close();
+        w.focus();
+        setTimeout(()=>{ w.print(); }, 400);
+      };
+    }
+
+    closeModal.addEventListener('click', closeModalFn);
+    modalBackdrop.addEventListener('click', (e)=> { if(e.target === modalBackdrop) closeModalFn(); });
+    function closeModalFn(){
+      modal.classList.remove('show');
+      setTimeout(()=> {
+        modalBackdrop.style.display='none';
+        modalBackdrop.setAttribute('aria-hidden','true');
+      }, 220);
+    }
+
+    // ---------- Sorting buttons ----------
+    document.getElementById('sortNameBtn').addEventListener('click', () => toggleSort('name'));
+    document.getElementById('sortRollBtn').addEventListener('click', () => toggleSort('roll'));
+    document.getElementById('sortPercBtn').addEventListener('click', () => toggleSort('percentage'));
+
+    function toggleSort(field){
+      if(sortState.field === field) sortState.dir *= -1;
+      else { sortState.field = field; sortState.dir = 1; }
+      renderTable();
+    }
+
+    // ---------- Search ----------
+    searchInput.addEventListener('input', debounce(()=> renderTable(), 150));
+
+    // ---------- Export All (print all records) ----------
+    exportAllBtn.addEventListener('click', () => {
+      // Generate printable page of all marks summary
+      const html = generateExportHTML();
+      const w = window.open('', '_blank', 'width=900,height=700');
+      const styles = document.querySelector('style').innerText;
+      w.document.write(`<html><head><title>All Students - Export</title><style>${styles} body{padding:20px;} .btn{display:none}</style></head><body>${html}</body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(()=> w.print(), 400);
+    });
+
+    function generateExportHTML(){
+      if(students.length === 0) return `<div style="color:var(--muted)">No students to export</div>`;
+      let rows = students.map(s=>`
+        <tr>
+          <td>${escapeHtml(s.roll)}</td>
+          <td>${escapeHtml(s.name)}</td>
+          <td style="text-align:right">${s.total}</td>
+          <td style="text-align:right">${s.percentage}%</td>
+          <td style="text-align:center">${s.status}</td>
+        </tr>
+      `).join('');
+      return `
+        <h2>Students Summary</h2>
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:var(--glass)"><th>Roll</th><th>Name</th><th style="text-align:right">Total</th><th style="text-align:right">Percentage</th><th>Status</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:10px;color:var(--muted)">Exported on: ${new Date().toLocaleString()}</div>
+      `;
+    }
+
+    // ---------- Theme toggle ----------
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const current = root.getAttribute('data-theme') || 'light';
+      const next = current === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+    });
+
+    // ---------- Utility functions ----------
+    function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function debounce(fn, t=200){ let timer; return (...a)=>{ clearTimeout(timer); timer = setTimeout(()=>fn(...a), t); } }
+
+    // ---------- Keyboard quick add: Enter to add when in name field ----------
+    nameEl.addEventListener('keydown', (e)=> { if(e.key === 'Enter'){ addBtn.click(); } });
+
+    // ---------- Initialize sample data (only if empty) ----------
+    if(students.length === 0){
+      // small demo entries to show UI - comment out if you don't want samples
+      students.push(
+        { id: uid(), roll:'CS001', name:'Ananya R', marks:[78,85,72,69,80], total:384, percentage:'76.80', status:'Pass', created:Date.now() },
+        { id: uid(), roll:'CS002', name:'Rahul M', marks:[45,39,52,48,41], total:225, percentage:'45.00', status:'Pass', created:Date.now() },
+        { id: uid(), roll:'CS003', name:'Suma K', marks:[30,28,22,31,33], total:144, percentage:'28.80', status:'Fail', created:Date.now() }
+      );
+      saveData();
+      renderTable();
+    }
+
+    // ---------- small polish: re-render after storage change (in case) ----------
+    window.addEventListener('storage', () => { loadData(); renderTable(); });
+
+  </script>
+</body>
+</html>
